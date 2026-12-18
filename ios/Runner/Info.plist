@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>SmartMeasure Pro</string>
+    <key>NSCameraUsageDescription</key>
+    <string>แอปต้องใช้กล้องและเซ็นเซอร์ AR/LiDAR เพื่อวัดระยะและพื้นที่หน้างานแบบเรียลไทม์</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>แอปใช้ Bluetooth เพื่อเชื่อมต่อเครื่องวัดระยะเลเซอร์ความแม่นยำสูง</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>แอปใช้สิทธิ์บันทึกรูปถ่ายหน้างานและใบเสนอราคาลงเครื่อง</string>
+    <key>UIRequiredDeviceCapabilities</key>
+    <array>
+        <string>arkit</string>
+    </array>
+</dict>
+</plist>

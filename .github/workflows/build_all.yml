@@ -1,0 +1,121 @@
+name: Build Android APK, Windows 10 EXE & iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    name: Build Android (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Preserve custom Android ARCore files & initialize platform scaffold
+        run: |
+          mkdir -p /tmp/custom_android
+          cp -r android/app/src /tmp/custom_android/src
+          cp android/app/build.gradle /tmp/custom_android/build.gradle
+          flutter create --platforms=android --org com.smartmeasure.pro .
+          cp -r /tmp/custom_android/src/* android/app/src/
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartMeasurePro-Android-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  build-windows:
+    name: Build Windows 10 (.exe bundle)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Enable Windows Desktop & initialize scaffold
+        run: |
+          flutter config --enable-windows-desktop
+          flutter create --platforms=windows --org com.smartmeasure.pro .
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows 10 Release EXE
+        run: flutter build windows --release
+
+      - name: Package Windows 10 Portable ZIP (EXE + DLLs)
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath SmartMeasurePro-Windows10-x64.zip
+
+      - name: Upload Windows 10 EXE Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartMeasurePro-Windows10-EXE
+          path: SmartMeasurePro-Windows10-x64.zip
+
+  build-ios:
+    name: Build iOS (.ipa unsigned)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Preserve custom iOS ARKit files & initialize platform scaffold
+        run: |
+          mkdir -p /tmp/custom_ios
+          cp ios/Runner/ArMeasurePlatformView.swift /tmp/custom_ios/
+          cp ios/Runner/AppDelegate.swift /tmp/custom_ios/
+          flutter create --platforms=ios --org com.smartmeasure.pro .
+          cp /tmp/custom_ios/ArMeasurePlatformView.swift ios/Runner/
+          cp /tmp/custom_ios/AppDelegate.swift ios/Runner/
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS Release (No Codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package Unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r SmartMeasurePro-iOS-Unsigned.ipa Payload
+
+      - name: Upload iOS IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartMeasurePro-iOS-IPA
+          path: SmartMeasurePro-iOS-Unsigned.ipa

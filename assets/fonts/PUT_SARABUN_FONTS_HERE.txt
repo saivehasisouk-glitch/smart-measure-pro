@@ -1,0 +1,1 @@
+วางไฟล์ Sarabun-Regular.ttf และ Sarabun-Bold.ttf จาก Google Fonts ในโฟลเดอร์นี้เพื่อให้เอกสาร PDF แสดงภาษาไทยสมบูรณ์
