@@ -6,37 +6,18 @@ import '../models/app_models.dart';
 class CadExportService {
   static Future<File> exportMeasurementToDxf(MeasurementRecord record) async {
     final sb = StringBuffer();
-    sb.writeln('0
-SECTION
-2
-HEADER
-9
-\$INSUNITS
-70
-6
-0
-ENDSEC');
-    sb.writeln('0
-SECTION
-2
-ENTITIES');
+    sb.writeln('0\nSECTION\n2\nHEADER\n9\n\$INSUNITS\n70\n6\n0\nENDSEC');
+    sb.writeln('0\nSECTION\n2\nENTITIES');
 
     final pts = record.points;
     if (pts.length >= 2) {
       final isClosed = record.mode == MeasureMode.area && pts.length >= 3;
-      sb.writeln('0
-LWPOLYLINE
-8
-ROOM_OUTLINE');
-      sb.writeln('90
-${pts.length}');
-      sb.writeln('70
-${isClosed ? 1 : 0}');
+      sb.writeln('0\nLWPOLYLINE\n8\nROOM_OUTLINE');
+      sb.writeln('90\n${pts.length}');
+      sb.writeln('70\n${isClosed ? 1 : 0}');
       for (final p in pts) {
-        sb.writeln('10
-${p.x.toStringAsFixed(4)}');
-        sb.writeln('20
-${p.z.toStringAsFixed(4)}');
+        sb.writeln('10\n${p.x.toStringAsFixed(4)}');
+        sb.writeln('20\n${p.z.toStringAsFixed(4)}');
       }
 
       // Add segment dimension labels at midpoints
@@ -46,25 +27,15 @@ ${p.z.toStringAsFixed(4)}');
         final midX = (p1.x + p2.x) / 2.0;
         final midY = (p1.z + p2.z) / 2.0;
         final len = record.segmentLengthsMeters[i].toStringAsFixed(2);
-        sb.writeln('0
-TEXT
-8
-DIMENSIONS');
-        sb.writeln('10
-${midX.toStringAsFixed(4)}');
-        sb.writeln('20
-${midY.toStringAsFixed(4)}');
-        sb.writeln('40
-0.15');
-        sb.writeln('1
-$len m');
+        sb.writeln('0\nTEXT\n8\nDIMENSIONS');
+        sb.writeln('10\n${midX.toStringAsFixed(4)}');
+        sb.writeln('20\n${midY.toStringAsFixed(4)}');
+        sb.writeln('40\n0.15');
+        sb.writeln('1\n$len m');
       }
     }
 
-    sb.writeln('0
-ENDSEC
-0
-EOF');
+    sb.writeln('0\nENDSEC\n0\nEOF');
 
     final dir = await getTemporaryDirectory();
     final safeName = record.roomName.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');

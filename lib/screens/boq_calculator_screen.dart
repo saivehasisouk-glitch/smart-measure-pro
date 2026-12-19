@@ -162,8 +162,7 @@ class _BoqCalculatorScreenState extends State<BoqCalculatorScreen> {
                 child: ListTile(
                   title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(
-                    'พื้นที่ ${item.areaSqm.toStringAsFixed(2)} ตร.ม. • ต้องใช้ ${item.requiredUnits} ${item.unitName}
-'
+                    'พื้นที่ ${item.areaSqm.toStringAsFixed(2)} ตร.ม. • ต้องใช้ ${item.requiredUnits} ${item.unitName}\n'
                     'ค่าของ ฿${_fmt.format(item.materialTotal)} + ค่าแรง ฿${_fmt.format(item.laborTotal)}',
                   ),
                   trailing: Column(
