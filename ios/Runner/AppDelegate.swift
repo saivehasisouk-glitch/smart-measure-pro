@@ -18,7 +18,6 @@ import RealityKit
     }
 }
 
-
 class ArMeasurePlatformViewFactory: NSObject, FlutterPlatformViewFactory {
     private var messenger: FlutterBinaryMessenger
 
@@ -125,7 +124,6 @@ class ArMeasurePlatformView: NSObject, FlutterPlatformView, ARSessionDelegate, F
         }
     }
 
-    // 60 FPS Live Raycast & Rubber-band Line Update
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
         let center = CGPoint(x: arView.bounds.midX, y: arView.bounds.midY)
         guard let query = arView.makeRaycastQuery(
@@ -136,7 +134,7 @@ class ArMeasurePlatformView: NSObject, FlutterPlatformView, ARSessionDelegate, F
 
         let results = arView.session.raycast(query)
         guard let first = results.first else {
-            emitFrame(surfaceDetected: false, confidence: 0.2, isSnapped: false, snapReason: "")
+            emitFrame(surfaceDetected: false, confidence: 0.25)
             return
         }
 
@@ -144,7 +142,6 @@ class ArMeasurePlatformView: NSObject, FlutterPlatformView, ARSessionDelegate, F
         let hitPos = SIMD3<Float>(col.x, col.y, col.z)
         currentCursor = hitPos
 
-        // Update 3D live rubber-band line from last anchor to current cursor
         if let last = anchors.last {
             updateLiveLine(from: last, to: hitPos)
         } else {
@@ -159,12 +156,7 @@ class ArMeasurePlatformView: NSObject, FlutterPlatformView, ARSessionDelegate, F
         case .notAvailable: trackingConfidence = 0.1
         }
 
-        emitFrame(
-            surfaceDetected: true,
-            confidence: trackingConfidence,
-            isSnapped: false,
-            snapReason: ""
-        )
+        emitFrame(surfaceDetected: true, confidence: trackingConfidence)
     }
 
     private func updateLiveLine(from start: SIMD3<Float>, to end: SIMD3<Float>) {
@@ -212,6 +204,15 @@ class ArMeasurePlatformView: NSObject, FlutterPlatformView, ARSessionDelegate, F
         }
     }
 
+    private func projectNormalized(_ p: SIMD3<Float>) -> [String: Double] {
+        let w = max(Double(arView.bounds.width), 1.0)
+        let h = max(Double(arView.bounds.height), 1.0)
+        if let pt = arView.project(p) {
+            return ["u": Double(pt.x) / w, "v": Double(pt.y) / h]
+        }
+        return ["u": -1.0, "v": -1.0]
+    }
+
     private func computeAreaSqm(_ pts: [SIMD3<Float>]) -> Double {
         guard pts.count >= 3 else { return 0.0 }
         var sum: Float = 0.0
@@ -223,12 +224,7 @@ class ArMeasurePlatformView: NSObject, FlutterPlatformView, ARSessionDelegate, F
         return Double(abs(sum)) * 0.5
     }
 
-    private func emitFrame(
-        surfaceDetected: Bool,
-        confidence: Double,
-        isSnapped: Bool,
-        snapReason: String
-    ) {
+    private func emitFrame(surfaceDetected: Bool, confidence: Double) {
         guard let sink = eventSink else { return }
         var liveSeg = 0.0
         var previewPts = anchors
@@ -239,16 +235,21 @@ class ArMeasurePlatformView: NSObject, FlutterPlatformView, ARSessionDelegate, F
             previewPts.append(c)
         }
         let liveArea = measureMode == "area" ? computeAreaSqm(previewPts) : 0.0
+        let projAnchors = anchors.map { projectNormalized($0) }
 
-        let payload: [String: Any] = [
+        var payload: [String: Any] = [
             "surfaceDetected": surfaceDetected,
             "confidence": confidence,
-            "isSnapped": isSnapped,
-            "snapReason": snapReason,
+            "isSnapped": false,
+            "snapReason": "",
             "liveSegmentMeters": liveSeg,
             "liveAreaSqm": liveArea,
             "anchors": anchors.map { ["x": Double($0.x), "y": Double($0.y), "z": Double($0.z)] },
+            "projectedAnchors": projAnchors,
         ]
+        if let c = currentCursor {
+            payload["projectedCursor"] = projectNormalized(c)
+        }
         DispatchQueue.main.async {
             sink(payload)
         }

@@ -13,11 +13,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -25,7 +25,7 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Initialize Android scaffold & apply ARCore config (compileSdk 36)
+      - name: Initialize Android scaffold & apply ARCore Live Camera config (compileSdk 36)
         run: |
           mkdir -p /tmp/custom_android
           cp -r android/app/src /tmp/custom_android/src
@@ -85,7 +85,7 @@ jobs:
 
   build-ios:
     name: Build iOS (.ipa unsigned)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -96,15 +96,16 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Initialize iOS scaffold & restore ARKit files
+      - name: Initialize iOS scaffold & restore ARKit Live Camera files
         run: |
           mkdir -p /tmp/custom_ios
           cp ios/Runner/AppDelegate.swift /tmp/custom_ios/
           rm -rf ios
           flutter create --platforms=ios --org com.smartmeasure.pro .
           cp /tmp/custom_ios/AppDelegate.swift ios/Runner/
-          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'App requires camera for AR measurement'" ios/Runner/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'App requires camera for live AR measurement'" ios/Runner/Info.plist || true
           /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'App uses Bluetooth for laser distance meter'" ios/Runner/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Add :io.flutter.embedded_views_preview bool true" ios/Runner/Info.plist || true
 
       - name: Install dependencies
         run: flutter pub get
